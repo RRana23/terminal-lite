@@ -13,10 +13,18 @@ DUR = {"Revenue": ["Revenues", "RevenueFromContractWithCustomerExcludingAssessed
        "Gross profit": ["GrossProfit"], "Operating income": ["OperatingIncomeLoss"], "Net income": ["NetIncomeLoss"],
        "Diluted EPS": ["EarningsPerShareDiluted"], "Operating cash flow": ["NetCashProvidedByUsedInOperatingActivities"],
        "Capital spending": ["PaymentsToAcquirePropertyPlantAndEquipment"], "Dividends paid": ["PaymentsOfDividends", "PaymentsOfDividendsCommonStock"],
-       "Buybacks": ["PaymentsForRepurchaseOfCommonStock"], "Diluted shares": ["WeightedAverageNumberOfDilutedSharesOutstanding"]}
+       "Buybacks": ["PaymentsForRepurchaseOfCommonStock"], "Diluted shares": ["WeightedAverageNumberOfDilutedSharesOutstanding"],
+       # extra lines for the Forensic Risk view (Beneish M-Score and accrual checks); they show in Copy for Excel, not the FA table
+       "Cost of revenue": ["CostOfRevenue", "CostOfGoodsAndServicesSold", "CostOfGoodsSold", "CostOfGoodsAndServiceExcludingDepreciationDepletionAndAmortization"],
+       "SG&A": ["SellingGeneralAndAdministrativeExpense", "GeneralAndAdministrativeExpense"],
+       "Depreciation": ["DepreciationDepletionAndAmortization", "DepreciationAndAmortization", "DepreciationAmortizationAndAccretionNet", "Depreciation"]}
 INST = {"Cash": ["CashAndCashEquivalentsAtCarryingValue", "CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents"],
         "Total assets": ["Assets"], "Total liabilities": ["Liabilities"], "Shareholders' equity": ["StockholdersEquity"],
-        "Long-term debt": ["LongTermDebtNoncurrent", "LongTermDebt"]}
+        "Long-term debt": ["LongTermDebtNoncurrent", "LongTermDebt"],
+        "Receivables": ["AccountsReceivableNetCurrent", "ReceivablesNetCurrent", "AccountsNotesAndLoansReceivableNetCurrent"],
+        "Inventory": ["InventoryNet", "InventoryFinishedGoodsNetOfReserves"], "Current assets": ["AssetsCurrent"],
+        "Current liabilities": ["LiabilitiesCurrent"],
+        "Net PP&E": ["PropertyPlantAndEquipmentNet", "PropertyPlantAndEquipmentAndFinanceLeaseRightOfUseAssetAfterAccumulatedDepreciationAndAmortization"]}
 FORMS = {"10-K", "10-Q", "8-K", "DEF 14A", "4", "S-1", "S-3", "SC 13D", "SC 13G", "SC 13D/A", "SC 13G/A", "10-K/A", "10-Q/A", "8-K/A", "11-K", "S-4", "425"}
 
 def _get(url):
@@ -81,7 +89,12 @@ YROWS = {"Revenue": ("income_stmt", ["Total Revenue", "Operating Revenue"]), "Gr
          "Dividends paid": ("cashflow", ["Cash Dividends Paid", "Common Stock Dividend Paid"]), "Buybacks": ("cashflow", ["Repurchase Of Capital Stock", "Common Stock Payments"]),
          "Cash": ("balance_sheet", ["Cash And Cash Equivalents"]), "Total assets": ("balance_sheet", ["Total Assets"]),
          "Total liabilities": ("balance_sheet", ["Total Liabilities Net Minority Interest"]), "Shareholders' equity": ("balance_sheet", ["Stockholders Equity"]),
-         "Long-term debt": ("balance_sheet", ["Long Term Debt"])}
+         "Long-term debt": ("balance_sheet", ["Long Term Debt"]),
+         "Cost of revenue": ("income_stmt", ["Cost Of Revenue", "Reconciled Cost Of Revenue"]), "SG&A": ("income_stmt", ["Selling General And Administration", "General And Administrative Expense"]),
+         "Depreciation": ("cashflow", ["Depreciation And Amortization", "Depreciation Amortization Depletion"]),
+         "Receivables": ("balance_sheet", ["Accounts Receivable", "Receivables"]), "Inventory": ("balance_sheet", ["Inventory"]),
+         "Current assets": ("balance_sheet", ["Current Assets"]), "Current liabilities": ("balance_sheet", ["Current Liabilities"]),
+         "Net PP&E": ("balance_sheet", ["Net PPE"])}
 OUTFLOWS = {"Capital spending", "Dividends paid", "Buybacks"}
 
 def _yahoo_one(t):

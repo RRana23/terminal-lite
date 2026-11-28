@@ -1,0 +1,25 @@
+/* Forensic Risk view on the Company tab */
+.frhead{display:grid;grid-template-columns:130px 1fr;gap:16px;align-items:center;margin-bottom:10px}
+.frbig{border:2px solid;border-radius:var(--r);text-align:center;padding:10px 6px}
+.frbig span{display:block;font:600 34px 'IBM Plex Mono',ui-monospace,monospace;color:var(--tx);line-height:1.1}
+.frbig small{display:block;font:12px 'IBM Plex Sans',system-ui,sans-serif;color:var(--mu)}
+.frbig b{display:block;margin-top:6px;font:600 14px 'IBM Plex Sans',system-ui,sans-serif}
+.frp{margin:0 0 8px;font:13px/1.5 'IBM Plex Sans',system-ui,sans-serif}
+.frfl{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}
+.frrow{display:flex;align-items:center;gap:8px;padding:6px 8px;border:1px solid var(--ln);border-radius:var(--r);font:13px 'IBM Plex Sans',system-ui,sans-serif;color:var(--mu)}
+.frrow.on{color:var(--tx);border-color:var(--dn)}
+.frf{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:50%;font:700 12px 'IBM Plex Sans',system-ui,sans-serif;flex:none}
+.frx{background:var(--dn);color:#fff}.fro{border:1px solid var(--up);color:var(--up)}
+.frch{position:relative;min-height:190px}
+.frw{overflow-x:auto}
+.frt,.frt3{width:100%;border-collapse:collapse}
+.frt th,.frt td,.frt3 th,.frt3 td{white-space:nowrap}
+.frt td:first-child,.frt th:first-child,.frt td:nth-child(2),.frt th:nth-child(2){text-align:left}
+.frt3 td:nth-child(2),.frt3 th:nth-child(2),.frt3 td:nth-child(3),.frt3 th:nth-child(3),.frt3 td:last-child,.frt3 th:last-child{text-align:left}
+table.frt2 td:first-child,table.frt2 th:first-child{text-align:left}
+.frtot td{border-top:1px solid var(--mu)}
+.frn{max-width:240px;overflow:hidden;text-overflow:ellipsis;font-family:'IBM Plex Sans',system-ui,sans-serif}
+.frme td{background:var(--p2)}
+.frbar{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin-bottom:8px;font:13px 'IBM Plex Sans',system-ui,sans-serif}
+.frbar .seg{margin:0}
+@media (max-width:700px){.frfl{grid-template-columns:1fr}.frx2{display:none}.frhead{grid-template-columns:100px 1fr}.frbig span{font-size:28px}}
