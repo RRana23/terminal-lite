@@ -80,8 +80,13 @@ def _economy():
             obs = _fred("series/observations", series_id=sid, observation_start=str(today.year - 4) + "-01-01")["observations"]
             s = pd.Series({o["date"][:7]: o["value"] for o in obs}).apply(pd.to_numeric, errors="coerce").dropna()
             s = s.groupby(level=0).mean()
+            # compare by calendar month, not by row: FRED series can skip a month (no October 2025 CPI was
+            # published), and a row shift would then compare against the wrong month
+            s.index = pd.PeriodIndex(s.index, freq="M")
+            s = s.reindex(pd.period_range(s.index.min(), s.index.max(), freq="M"))
             if how == "yoy": s = (s / s.shift(12) - 1) * 100
             elif how == "chg": s = s.diff()
+            s.index = s.index.astype(str)
             if sid in ("ICSA",): s = s / 1000
             s = s.dropna().tail(24)
             ind[sid] = {"n": label, "d": s.index.tolist(), "v": [round(float(x), 2) for x in s]}

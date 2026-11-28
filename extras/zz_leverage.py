@@ -124,6 +124,15 @@ def _last(a):
     return a[-1] if a else None
 
 
+def _cov_back(r):
+    """Some companies (Apple, for one) stop reporting interest expense separately: use the latest year that has it."""
+    e, i = r.get("ebit") or [], r.get("int") or []
+    for k in range(min(len(e), len(i)) - 1, -1, -1):
+        if e[k] is not None and i[k]:
+            return round(e[k] / i[k], 1)
+    return None
+
+
 def summary(rec, px, cap):
     """Latest-year figures for the S&P 900 lists. Same formulas as the page."""
     r = rec.get("r", {})
@@ -132,7 +141,7 @@ def summary(rec, px, cap):
     debt, cash, ebit, it, ni, fcf, div = g("debt"), g("cash"), g("ebit"), g("int"), g("ni"), g("fcf"), g("div")
     nd = None if debt is None else debt - (cash or 0)
     s = {"nde": round(nd / ebitda, 2) if nd is not None and ebitda and ebitda > 0 else None,
-         "cov": round(ebit / it, 1) if ebit is not None and it else None,
+         "cov": round(ebit / it, 1) if ebit is not None and it else _cov_back(r),
          "pay": round(div / ni, 3) if div is not None and ni and ni > 0 else None}
     dv = rec.get("dv") or []
     st = 0

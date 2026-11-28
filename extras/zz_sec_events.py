@@ -222,12 +222,30 @@ def ok(data):
     return len(data.get("d", {})) >= 300
 
 
+def _er_from_dates(t, fil, out):
+    """Yahoo's copy of SEC filings has no 8-K item numbers, so earnings releases (Item 2.02) can't be picked out
+    directly. Match instead the first 8-K filed within 5 days after each reported earnings date from the estimates add-on."""
+    try:
+        eh = json.load(open(f"{out}/data/est/{t}.json")).get("eh") or []
+    except Exception:
+        return []
+    ks = sorted((x for x in fil if x.get("f") == "8-K"), key=lambda x: x["d"])
+    er = []
+    for e in eh:
+        if not e or e[2] is None: continue  # only quarters already reported
+        d0 = datetime.date.fromisoformat(e[0][:10])
+        hit = next((x for x in ks if 0 <= (datetime.date.fromisoformat(x["d"]) - d0).days <= 5), None)
+        if hit and all(r["d"] != hit["d"] for r in er): er.append({"d": hit["d"], "e": e[0][:10], "u": hit.get("u", ""), "pr": None})  # e: the earnings date itself
+    return sorted(er, key=lambda x: x["d"], reverse=True)[:12]
+
+
 def build(data, meta, out):
     if not data: return
     d, cik2t = data.get("d", {}), {}
     for t, c in (data.get("ciks") or {}).items(): cik2t.setdefault(str(int(c)), t)
     os.makedirs(f"{out}/data/sx", exist_ok=True)
     for t, rec in d.items():
+        if not rec.get("er") and rec.get("fil"): rec = dict(rec, er=_er_from_dates(t, rec["fil"], out))
         json.dump(rec, open(f"{out}/data/sx/{t.replace('^', '_')}.json", "w"), separators=(",", ":"))
     feed = [dict(e, t=[cik2t.get(str(int(c)), "") for c in e["c"]]) for day in sorted(data.get("days", {}), reverse=True) for e in data["days"][day]]
     if not feed:  # SEC blocked: build the S&P 500 part of the feed from each company's list
