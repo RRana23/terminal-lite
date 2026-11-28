@@ -40,7 +40,7 @@ def _years(rows, ends):
         out.append({"end": e, "rev": rev, "gp": gp, "rec": g("Receivables", i), "ca": g("Current assets", i),
                     "ppe": g("Net PP&E", i), "ta": g("Total assets", i), "dep": g("Depreciation", i), "sga": g("SG&A", i),
                     "ni": g("Net income", i), "cfo": g("Operating cash flow", i), "cl": g("Current liabilities", i),
-                    "ltd": g("Long-term debt", i) or 0, "inv": g("Inventory", i), "cogs": cogs if cogs is not None else
+                    "ltd": g("Long-term debt", i), "inv": g("Inventory", i), "cogs": cogs if cogs is not None else
                     (rev - gp if rev is not None and gp is not None else None)})
     return out
 
@@ -50,11 +50,15 @@ def _beneish(p, c):
     try:
         dsri = (c["rec"] / c["rev"]) / (p["rec"] / p["rev"])
         gmi = (p["gp"] / p["rev"]) / (c["gp"] / c["rev"])
-        aq = lambda y: 1 - (y["ca"] + (y["ppe"] or 0)) / y["ta"]
+        # a line one year has and the other lacks would fake a big swing, so use it only when both years have it
+        both = lambda k: p[k] is not None and c[k] is not None
+        ppe, ltd = both("ppe"), both("ltd")
+        aq = lambda y: 1 - (y["ca"] + (y["ppe"] if ppe else 0)) / y["ta"]
         aqi = aq(c) / aq(p) if aq(p) > 0.005 else None
         sgi = c["rev"] / p["rev"]
         tata = (c["ni"] - c["cfo"]) / c["ta"]
-        lvgi = ((c["cl"] + c["ltd"]) / c["ta"]) / ((p["cl"] + p["ltd"]) / p["ta"])
+        lv = lambda y: (y["cl"] + (y["ltd"] if ltd else 0)) / y["ta"]
+        lvgi = lv(c) / lv(p)
     except (TypeError, ZeroDivisionError):
         return None
     if aqi is None or min(dsri, gmi, sgi, lvgi) <= 0: return None
