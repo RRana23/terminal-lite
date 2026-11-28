@@ -62,6 +62,32 @@ if(r.ph&&r.ph.length)h+='<div class="cxk mu" style="margin:14px 0 4px">Top cauti
 h+='<div class="cxk mu" style="margin:14px 0 4px">Biggest narrative shift vs prior quarter</div><p class="cxns">'+(r.ns?esc(r.ns):'<span class="mu">Add last quarter’s transcript to get this.</span>')+'</p>';
 if(m)h+='<div class="mu lcap">Stock move from the last close before the call date ('+day(m.b)+') to the first close after it ('+day(m.a)+'), so it catches the reaction whether the call was before the open or after the close; the 5-day figure runs 4 more sessions. Hedge words are counted on this page from the transcript'+(hc?'':' (transcript not kept, so this is the model’s count)')+'; the other scores come from the model.</div>';
 return h}
+// ---------- calls over time: scores by call, and the stock's move after each call (same x positions) ----------
+const shortQ=d=>{const x=new Date(d+'T12:00:00Z');return x.toLocaleDateString('en-US',{month:'short',timeZone:'UTC'})+' ’'+String(x.getUTCFullYear()).slice(2)};
+const tx=(x,y,s,a)=>'<text x="'+x.toFixed(1)+'" y="'+y.toFixed(1)+'" text-anchor="'+(a||'middle')+'" style="fill:var(--mu);font:11px \'IBM Plex Sans\',system-ui,sans-serif">'+s+'</text>';
+function trendHTML(n){return n<2?'':P('Calls over time, '+cur,'<div class="cxtr"><div><div class="cxlg"><span><i class="cxsw"></i>Sentiment</span><span><i class="cxsw cxdash"></i>Q&amp;A defensiveness</span></div><div class="cxch" id="cxc1"></div></div>'
++'<div><div class="cxlg"><span>Stock move through the next close after each call</span></div><div class="cxch" id="cxc2"></div></div></div><div class="mu lcap">Each point is one saved call. Hover or tap for the scores and the stock’s move after that call.</div>','c12')}
+function trendDraw(){const a=$('#cxc1'),b=$('#cxc2');if(!a||!b)return;const S=saved(cur),D=Object.keys(S).sort(),n=D.length;if(n<2)return;
+const R=D.map(d=>S[d]),M=D.map(d=>move(cur,d)),h=170,l=34,r=10,t=10,bt=24;
+const tip=i=>'<b>'+day(D[i])+'</b>'+chRow('var(--am)','Sentiment',R[i].s==null?'–':f(R[i].s,1))+chRow('var(--mu)','Q&amp;A defensiveness',R[i].qa==null?'–':f(R[i].qa,1))+(M[i]?chRow(M[i].r1>=0?'var(--up)':'var(--dn)','Next close',chPct(M[i].r1))+(M[i].r5!=null?chRow(M[i].r5>=0?'var(--up)':'var(--dn)','5 days',chPct(M[i].r5)):''):'');
+const frame=el=>{const w=Math.max(220,el.clientWidth),X=i=>l+(i+.5)/n*(w-l-r),step=Math.ceil(n/Math.max(1,Math.floor((w-l-r)/56)));
+let s='';D.forEach((d,i)=>{if(i%step==0||i==n-1&&n-1-(Math.floor((n-1)/step)*step)>=step/2)s+=tx(X(i),h-6,shortQ(d))});return{w,X,s}};
+// scores 0-10
+{const{w,X,s:xl}=frame(a),Y=v=>t+(10-v)/10*(h-t-bt);let s='<svg width="'+w+'" height="'+h+'" role="img" aria-label="Sentiment and Q&amp;A defensiveness by call">';
+[0,5,10].forEach(v=>{s+='<line x1="'+l+'" x2="'+(w-r)+'" y1="'+Y(v)+'" y2="'+Y(v)+'" style="stroke:var(--ln)"/>'+tx(l-6,Y(v)+4,v,'end')});s+=xl;
+const ln=(k,c,dash)=>{const p=R.map((x,i)=>x[k]==null?null:[X(i),Y(x[k])]);let d='',on=0;p.forEach(q=>{if(!q){on=0;return}d+=(on?'L':'M')+q[0].toFixed(1)+' '+q[1].toFixed(1);on=1});
+return'<path d="'+d+'" fill="none" style="stroke:'+c+'" stroke-width="2"'+(dash?' stroke-dasharray="5 4"':'')+'/>'+p.filter(Boolean).map(q=>'<circle cx="'+q[0]+'" cy="'+q[1]+'" r="4" style="fill:'+c+';stroke:var(--pn)" stroke-width="2"/>').join('')};
+a.innerHTML=s+ln('qa','var(--mu)',1)+ln('s','var(--am)')+'</svg>';
+chHover(a,D.map((d,i)=>X(i)),tip,i=>[R[i].s!=null?[X(i),Y(R[i].s),'var(--am)']:null,R[i].qa!=null?[X(i),Y(R[i].qa),'var(--mu)']:null].filter(Boolean),t,h-bt)}
+// next-day move, bars from zero
+{const{w,X,s:xl}=frame(b),vs=M.filter(Boolean).map(m=>m.r1);let lo=Math.min(0,...vs),hi=Math.max(0,...vs);const pad=(hi-lo)*.12||1;lo-=pad;hi+=pad;
+const Y=v=>t+(hi-v)/(hi-lo)*(h-t-bt),bw=Math.min(28,(w-l-r)/n*.5);let s='<svg width="'+w+'" height="'+h+'" role="img" aria-label="Stock move after each call">';
+const st=Math.max(1,Math.ceil((hi-lo)/4));for(let v=Math.ceil(lo/st)*st;v<=hi;v+=st)s+='<line x1="'+l+'" x2="'+(w-r)+'" y1="'+Y(v)+'" y2="'+Y(v)+'" style="stroke:'+(v==0?'var(--mu)':'var(--ln)')+'"/>'+tx(l-6,Y(v)+4,(v>0?'+':'')+v+'%','end');s+=xl;
+M.forEach((m,i)=>{if(!m)return;const y0=Y(0),y1=Y(m.r1),c=m.r1>=0?'var(--up)':'var(--dn)',top=Math.min(y0,y1),ht=Math.max(1,Math.abs(y1-y0)),x=X(i)-bw/2,rr=Math.min(4,ht,bw/2);
+s+=m.r1>=0?'<path d="M'+x+' '+y0+'V'+(top+rr)+'Q'+x+' '+top+' '+(x+rr)+' '+top+'H'+(x+bw-rr)+'Q'+(x+bw)+' '+top+' '+(x+bw)+' '+(top+rr)+'V'+y0+'Z" style="fill:'+c+'"/>'
+:'<path d="M'+x+' '+y0+'V'+(y1-rr)+'Q'+x+' '+y1+' '+(x+rr)+' '+y1+'H'+(x+bw-rr)+'Q'+(x+bw)+' '+y1+' '+(x+bw)+' '+(y1-rr)+'V'+y0+'Z" style="fill:'+c+'"/>'});
+b.innerHTML=s+'</svg>';chHover(b,D.map((d,i)=>X(i)),tip,i=>M[i]?[[X(i),Y(M[i].r1),M[i].r1>=0?'var(--up)':'var(--dn)']]:[],t,h-bt)}}
+window.addEventListener('resize',()=>{if(tab==CT&&CV=='Call Analyzer'){clearTimeout(window.CXTO);window.CXTO=setTimeout(trendDraw,150)}});
 // ---------- the view ----------
 function view(){if(st.tk!=cur){Object.assign(st,{tk:cur,d:'',t:'',p:'',paste:'',view:'',msg:'',err:''})}
 const E=ers();if(!st.d&&E.length)st.d=E[0];const S=saved(cur),dates=Object.keys(S).sort().reverse();if(!st.view&&dates.length)st.view=dates[0];
@@ -81,7 +107,7 @@ const sc=st.view&&S[st.view]?P('Scorecard, '+cur+' call on '+day(st.view)+(SITE[
 const hist=dates.length?P('Saved calls, '+cur,T(['Call','Sentiment','Q&amp;A def.','Hedges','Guidance','Capex','Next day','5 days',''],dates.map(d=>{const r=S[d],m=move(cur,d),own=(local()[cur]||{})[d];
 return['<button class="cxlk" data-a="cxview" data-v="'+d+'">'+day(d)+'</button>',r.s==null?'–':f(r.s,1),r.qa==null?'–':f(r.qa,1),r.hc?r.hc.n:(r.h==null?'–':r.h),r.g?GUIDE_L[r.g]:'–',r.cx?CAPEX_L[r.cx]:'–',m?pc(m.r1):'–',m?pc(m.r5):'–',own?'<button class="cxlk mu" data-a="cxdel" data-v="'+d+'">Delete</button>':'<span class="mu">Published</span>']})).replace('<table','<div class="cxw"><table class="cxh"').replace('</table>','</table></div>')
 +'<p class="cxs"><button class="cxlk" data-a="cxexp">Copy saved calls for the site</button> <span class="mu">Saved in this browser only. Add the copied JSON to calls.json in the repo to show them to every visitor.</span></p>','c12'):'';
-return inp+sc+hist}
+if(dates.length>1)Q.push(trendDraw);return inp+sc+trendHTML(dates.length)+hist}
 // ---------- handlers ----------
 window.cxSet=(k,v,re)=>{st[k]=v;if(k=='d'&&saved(cur)[v])st.view=v;if(k=='key')ls.set('cxKey',v);if(k=='model')ls.set('cxModel',v);if(k=='t'){const w=$('#cxwc');if(w)w.textContent=v.trim()?words(v).toLocaleString()+' words · '+hedges(v).n+' hedge words':''}if(re)render0()};
 const flash=(m,e)=>{st.msg=e?'':m;st.err=e?m:''};
