@@ -48,8 +48,8 @@ const up=P('Upcoming events, '+cur,KV('Next earnings',c.e?dayName(c.e)+(c.e<toda
 +KV('Webcasts and slides',ir)+(nextE?'<p style="margin:10px 0 0"><a class="sxbtn" download="'+cur+'-earnings.ics" href="'+sxICS(cur,nextE)+'">Add next earnings to calendar</a></p>':''),'c6');
 const k8=P('Recent 8-K filings (material events)',fil.length?T(['Date','Form','What happened',''],fil.map(x=>[sxDay(x.d),x.f,esc(sxDesc(x)),sxA(x.u,'Open')])).replace('<table','<table class="sxt sx8"'):'<p class="mu">None loaded.</p>','c6');
 const match=d=>{const t=Date.parse(d);return eh.find(x=>x[2]!=null&&Math.abs(Date.parse(x[0])-t)<=4*864e5)};
-const rows=er.map(x=>{const m=match(x.d),sp=m&&m[1]?(m[2]-m[1])/Math.abs(m[1])*100:null,mo=sxMon(x.d);
-return[sxDay(x.d),m&&m[1]!=null?'$'+f(m[1]):'–',m?'$'+f(m[2]):'–',sp==null?'–':'<span class="'+(sp>=0?'up':'dn')+'">'+(sp>=0?'Beat ':'Miss ')+(sp>=0?'+':'')+f(sp,1)+'%</span>',
+const rows=er.map(x=>{const ed=x.e||x.d,m=match(ed),sp=m&&m[1]?(m[2]-m[1])/Math.abs(m[1])*100:null,mo=sxMon(ed);
+return[sxDay(ed),m&&m[1]!=null?'$'+f(m[1]):'–',m?'$'+f(m[2]):'–',sp==null?'–':'<span class="'+(sp>=0?'up':'dn')+'">'+(sp>=0?'Beat ':'Miss ')+(sp>=0?'+':'')+f(sp,1)+'%</span>',
 sxA(x.pr||x.i||x.u,x.pr?'Press release':'Filing index'),sxA(x.u,'8-K'),sxA('https://www.google.com/search?q='+sxQ(nm+' earnings call transcript '+mo),'Find transcript'),sxA('https://www.youtube.com/results?search_query='+sxQ(nm+' earnings call '+mo),'Find replay')]});
 const calls=P('Earnings calls and releases, '+cur,(er.length?T(['Reported','EPS estimate','EPS actual','Result','Release','Filing','Transcript','Replay'],rows).replace('<table','<table class="sxt"'):'<p class="mu">'+(sx.none?'Earnings filings for '+cur+' arrive with the next nightly update.':'No earnings releases (8-K Item 2.02) found for '+cur+' since 2023.')+'</p>')
 +'<div class="mu lcap">Each row is an earnings release filed with the SEC on Form 8-K (Item 2.02); the press release is the exhibit companies attach (usually Exhibit 99.1). EPS estimate and actual are from Yahoo Finance. Transcripts and replays aren’t free to republish, so those links search for them; the investor relations site above usually hosts the webcast and slides.'+(yh?' Filing links come from Yahoo Finance’s copy of SEC EDGAR.':'')+'</div>','c12');
@@ -69,7 +69,7 @@ function sxGloss(){return P('Reading M&A filings',T(['Form','Name','What it tell
 // ---------- News & Events tab: M&A feed ----------
 function sxFeed(){if(!SXD){sxDeals().then(()=>{if(tab==NE&&NV=='M&A')render0()});return P('M&A filings','<p class="mu m">Loading deal filings…</p>','c12')}
 const F=(SXD.f||[]).map(e=>({...e,cat:sxInfo(e.f)[2],sp:(e.t||[]).some(t=>t&&CO[t])})),U=F.filter(e=>DLU=='All companies'||e.sp);
-if(!F.length)return P('M&A filings','<p class="mu">'+(SXD.err?'The deals feed isn’t in this build yet. It appears after the next nightly update.':'No M&amp;A filings in the last 45 days.')+'</p>','c12');
+if(!F.length)return P('M&A filings','<p class="mu">'+(SXD.err?'The deals feed isn’t in this build yet. It appears after the next nightly update.':SXD.src=='yahoo'?'SEC EDGAR is blocking the nightly update’s server right now, so the market-wide deals feed is unavailable. Each company’s Company → M&amp;A page still lists its own deal filings.':'No M&amp;A filings in the last 45 days.')+'</p>','c12');
 const cnt=SXCAT.map(c=>[c,U.filter(e=>e.cat==c).length]).filter(x=>x[1]);if(DLT!='All'&&!cnt.some(x=>x[0]==DLT))DLT='All';const L=U.filter(e=>DLT=='All'||e.cat==DLT);
 const who=e=>(e.t||[]).map((t,i)=>t&&CO[t]?LK(t)+' <span class="mu">'+esc(CO[t][0])+'</span>':esc(sxName(e.n&&e.n[i]))).filter(Boolean).join('<br>')||'–';
 const stats='<div class="sxs">'+[['All',U.length],...cnt].map(([c,n])=>'<button data-a="dlt" data-v="'+c+'" class="'+(DLT==c?'on':'')+'"><b>'+n+'</b><span>'+c+'</span></button>').join('')+'</div>';
