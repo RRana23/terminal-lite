@@ -40,6 +40,7 @@ Type a ticker and a function into the command bar, the way you would on a Bloomb
 | EVTS / ECO / DVD | `EVTS`, `ECO`, `DVD` | Earnings, economic and ex-dividend calendars, Fed meetings, key indicators |
 | ALRT | `ALRT` | Nightly watchlist alerts, on the site and by email: big moves, 52-week highs and lows, 200-day and golden or death crosses, RSI extremes, volume spikes, your price levels, earnings within a week, new SEC filings, analyst rating changes, and S&P 500, VIX, 10-year yield and yield-curve signals |
 | PORT | `PORT` | Portfolio value, P&L, risk (volatility, VaR, drawdown), allocation, stress tests |
+| Rebalance | `REBAL` | Rebalancer on the Portfolio tab: target weights for each holding and cash, drift from target, the exact sells and buys to get back (whole or fractional shares, optional ± band, estimated gain on each sale), copy for Excel or print the plan as a PDF |
 | | `NVDA AMD AVGO` | Grouping: compare up to 10 tickers with the VIX and the scenarios they are most exposed to |
 
 Also: an About tab explaining how it's built (`ABOUT`), housing and inflation (FRED, Zillow), desks for nine finance roles, optional live prices (Finnhub), dark and light themes, phone layout, and install-as-an-app.
