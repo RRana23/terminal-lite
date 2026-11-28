@@ -21,7 +21,7 @@ const day=d=>{const x=new Date(d+'T12:00:00Z');return isNaN(x)?d:x.toLocaleDateS
 const mon=d=>{const x=new Date(d+'T12:00:00Z');return isNaN(x)?'':x.toLocaleDateString('en-US',{month:'long',year:'numeric',timeZone:'UTC'})};
 const q=s=>encodeURIComponent(s);
 const co=()=>CO[cur]?CO[cur][0]:cur;
-const ers=()=>{const sx=typeof SXC!='undefined'&&SXC[cur];return sx&&sx.er?sx.er.map(x=>x.d).filter(Boolean).sort().reverse():[]};
+const ers=()=>{const sx=typeof SXC!='undefined'&&SXC[cur];return sx&&sx.er?sx.er.map(x=>x.e||x.d).filter(Boolean).sort().reverse():[]};
 // ---------- hedge words, counted here so the number doesn't rely on the model ----------
 function hedges(s){const o={};let n=0;HEDGE.forEach(w=>{const k=(s.match(new RegExp('\\b'+w+'\\b','gi'))||[]).length;if(k){o[w]=k;n+=k}});return{n,o}}
 // ---------- prompt and parsing ----------
