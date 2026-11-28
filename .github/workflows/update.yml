@@ -23,8 +23,28 @@ jobs:
           path: cache
           key: data-${{ github.run_id }}
           restore-keys: data-
+      - name: Live-quote Worker (off until the three Cloudflare and Finnhub secrets exist)
+        id: live
+        continue-on-error: true          # a Worker problem never stops the site build
+        env:
+          CLOUDFLARE_API_TOKEN: "${{ secrets.CLOUDFLARE_API_TOKEN }}"
+          CLOUDFLARE_ACCOUNT_ID: "${{ secrets.CLOUDFLARE_ACCOUNT_ID }}"
+          FINNHUB_API_KEY: "${{ secrets.FINNHUB_API_KEY }}"
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ] || [ -z "$FINNHUB_API_KEY" ]; then
+            echo "Live Worker off: add CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID and FINNHUB_API_KEY to turn it on."; exit 0; fi
+          API="https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/subdomain"
+          AUTH="Authorization: Bearer $CLOUDFLARE_API_TOKEN"
+          sub=$(curl -s -H "$AUTH" "$API" | python -c 'import sys,json;print((json.load(sys.stdin).get("result") or {}).get("subdomain",""))')
+          if [ -z "$sub" ]; then   # new account: claim a workers.dev subdomain once
+            sub=$(curl -s -X PUT -H "$AUTH" -H "Content-Type: application/json" -d "{\"subdomain\":\"tl-${CLOUDFLARE_ACCOUNT_ID:0:8}\"}" "$API" | python -c 'import sys,json;print((json.load(sys.stdin).get("result") or {}).get("subdomain",""))')
+          fi
+          cd worker
+          npx --yes wrangler@4 deploy
+          printf '%s' "$FINNHUB_API_KEY" | npx --yes wrangler@4 secret put FINNHUB_API_KEY
+          if [ -n "$sub" ]; then echo "url=https://terminal-lite-live.$sub.workers.dev" >> "$GITHUB_OUTPUT"; fi
       - run: python update.py
-        env: { FRED_API_KEY: "${{ secrets.FRED_API_KEY }}" }
+        env: { FRED_API_KEY: "${{ secrets.FRED_API_KEY }}", LIVE_API_URL: "${{ steps.live.outputs.url }}" }
       - uses: actions/upload-pages-artifact@v3
         with: { path: public }
       - run: python send_alerts.py        # nightly alert email; off until the three secrets below exist

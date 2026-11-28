@@ -1,0 +1,5 @@
+# Cloudflare Worker for shared live quotes. Deployed by the GitHub Action (see README, "Live prices").
+name = "terminal-lite-live"
+main = "index.js"
+compatibility_date = "2025-06-01"
+workers_dev = true
