@@ -22,6 +22,7 @@ Type a ticker and a function into the command bar, the way you would on a Bloomb
 | ANR | `NVDA ANR` | Analyst rating score out of 10, one-year history of every upgrade and downgrade, each firm's latest opinion and target |
 | Leverage / CRPR | `NVDA LEV` | Net debt/EBITDA, interest coverage, synthetic rating, Altman Z, liquidity, five years of debt and cash, peers |
 | DVD / ERN | `NVDA DVD` | Dividends & Earnings: yield and payout vs the market, dividend growth, payment dates, EPS estimate vs actual with beats and misses, earnings metrics vs industry, dividend history and leaders |
+| ECA | `NVDA ECA` | Earnings call analyzer: paste a call transcript for a buy-side scorecard (sentiment, tone mix, hedge words, guidance and capex direction, Q&A defensiveness, the most cautious quotes, narrative shift vs last quarter) next to the stock's move after the call. Runs with your own Anthropic API key or a free Claude chat; results committed to `calls.json` show for every visitor |
 | EVTS / earnings calls | `NVDA CALLS` | Every earnings release since 2023 with the press release, the 8-K and the EPS beat or miss; links to the call transcript, replay and investor relations site; add the next call to your calendar |
 | MA | `NVDA MNA`, `MNA` | M&A from SEC EDGAR: merger proxies, S-4 stock deals, tender offers, going-private deals, activist 13D stakes and completed deals for each company, plus a 45-day feed of every M&A filing on EDGAR |
 | CF | `NVDA CF` | SEC filings with links |
