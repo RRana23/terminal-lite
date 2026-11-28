@@ -38,8 +38,8 @@ const chPct=v=>v==null||!isFinite(v)?'–':'<span class="'+(v>=0?'up':'dn')+'">'
 // Labels for each chart: dates (or categories) for the x axis and a name per series.
 const CHY=['^IRX','^FVX','^TNX','^TYX'],CHYL=['3 months','5 years','10 years','30 years'];
 const LMETA={
-inf:()=>({t:HF('CPIAUCSL').d.slice(12).slice(-120),n:['Headline CPI','Core CPI'],tf:v=>f(v,1)+'%'}),
-mi:()=>({t:HF('CPIAUCSL').d.slice(12).slice(-36),n:['CPI, year over year'],tf:v=>f(v,1)+'%'}),
+inf:()=>({t:yoyK('CPIAUCSL').d.slice(-120),n:['Headline CPI','Core CPI'],tf:v=>f(v,1)+'%'}),
+mi:()=>({t:yoyK('CPIAUCSL').d.slice(-36),n:['CPI, year over year'],tf:v=>f(v,1)+'%'}),
 mc:()=>({t:CHYL,n:['Treasury yield'],tf:v=>f(v,2)+'%'}),
 yc:()=>({t:CHYL,n:['Treasury yield'],tf:v=>f(v,2)+'%'}),
 pfc:()=>({t:RD.map(chYMD),n:['Portfolio value'],day:1}),
