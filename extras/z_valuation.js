@@ -21,8 +21,8 @@ rf,beta:raw==null?1:+(raw).toFixed(2),erp:4.5,kd:+(rf+1.5).toFixed(2),px,cap:d.c
 function dModel(h,a,W,tg){const t=a.tax/100,rows=[];let rev=h.rev;
 for(let y=1;y<=5;y++){const g=(a.g1+(a.g5-a.g1)*(y-1)/4)/100,m=h.m0+(a.mT/100-h.m0)*y/5;rev*=1+g;const ebit=rev*m,nop=ebit*(1-t),fcf=nop*a.conv/100,df=(1+W)**-y;rows.push({y,g,rev,m,ebit,nop,fcf,df,pv:fcf*df})}
 const last=rows[4],ok=W>tg+.0025,tv=ok?last.fcf*(1+tg)/(W-tg):null,pvtv=ok?tv*last.df:null,sum=rows.reduce((s,r)=>s+r.pv,0),ev=ok?sum+pvtv:null;
-const nd=a.ev!=null&&a.cap!=null?a.ev-a.cap:(h.ltd||0)-(h.cash||0),sh=a.cap&&a.px?a.cap/a.px:h.dsh,eq=ev==null?null:ev-nd,ps=eq!=null&&sh?eq/sh:null;
-return{rows,tv,pvtv,sum,ev,nd,sh,eq,ps,tvShare:ev?pvtv/ev:null,exit:tv&&last.ebit>0?tv/last.ebit:null}}
+const cr=typeof CRC!='undefined'&&typeof crYears=='function'&&CRC[cur]&&!CRC[cur].none&&(CRC[cur].y||[]).length?crYears(CRC[cur]).at(-1):null,ndy=cr&&cr.nd!=null?'FY'+cr.yr:'',nd=ndy?cr.nd:a.ev!=null&&a.cap!=null?a.ev-a.cap:(h.ltd||0)-(h.cash||0),sh=a.cap&&a.px?a.cap/a.px:h.dsh,eq=ev==null?null:ev-nd,ps=eq!=null&&sh?eq/sh:null;
+return{rows,tv,pvtv,sum,ev,nd,ndy,sh,eq,ps,tvShare:ev?pvtv/ev:null,exit:tv&&last.ebit>0?tv/last.ebit:null}}
 function dWacc(h,a){const ba=.67*a.beta+.33,ke=a.rf/100+ba*a.erp/100,kd=a.kd/100*(1-a.tax/100),D=Math.max(0,h.ltd!=null?h.ltd:(a.ev!=null&&a.cap!=null?a.ev-a.cap:0)),E=a.cap||0,wd=D+E?D/(D+E):0;
 return{ba,ke,kd,D,E,wd,we:1-wd,W:(1-wd)*ke+wd*kd}}
 // view
@@ -45,7 +45,7 @@ const up=m.ps!=null&&px?m.ps/px-1:null,mx=Math.max(px||0,m.ps||0,a.tgt||0)||1,ba
 $('#dres').innerHTML=(m.ps==null?'<p class="dn">WACC must be above terminal growth. Raise the WACC inputs or lower terminal growth.</p>':
 '<div class="dbig"><b>'+pp(m.ps)+'</b><span class="'+(up>0?'up':'dn')+'">'+(up>0?'+':'')+f(up*100,1)+'% vs price</span></div>'
 +bar('DCF value',m.ps,'dv')+bar('Price',px,'dp')+bar('Analyst target',a.tgt,'dt')
-+KV('Enterprise value',fbig(m.ev))+KV('Less net debt',fbig(m.nd))+KV('Equity value',fbig(m.eq))+KV('Shares',m.sh?f(m.sh/1e6,0)+'M':'–')
++KV('Enterprise value',fbig(m.ev))+KV('Less net debt'+(m.ndy?' ('+m.ndy+')':''),fbig(m.nd))+KV('Equity value',fbig(m.eq))+KV('Shares',m.sh?f(m.sh/1e6,0)+'M':'–')
 +KV('Terminal value share of EV',fpct(m.tvShare,0))+KV('Implied exit multiple, EV/EBIT',m.exit?f(m.exit,1)+'x':'–'))
 +(m.tvShare>.8?'<div class="mu dcap">Most of the value sits in the terminal value, so small changes to WACC or terminal growth move the answer a lot.</div>':'');
 const r=m.rows,hd=['','FY'+h.yr+' actual',...r.map(x=>'Year '+x.y)],act=[h.rev,null,h.rev*h.m0,h.rev*h.m0*(1-a.tax/100)];
@@ -58,6 +58,7 @@ $('#dsens').innerHTML='<table class="ds"><tr><th>WACC \\ g</th>'+Gs.map(g=>'<th>
 const _coV=company,DVL0=[...CVL,'News','Events'],DVL1=['Overview','Financials','DCF','Filings','Ownership','Insiders','News','Events'];
 company=function(){if(!CO[cur])return _coV();if(CV!='DCF')return _coV().replace(SG('cv',DVL0,CV),SG('cv',DVL1,CV));
 const c=CD[cur];if(!c||!c.ok){coLoad(cur).then(()=>{if(tab==CT)render0()});return P('Company','<p class="mu m">Loading '+cur+'…</p>','c12')}
+if(typeof crLoad=='function'&&typeof CRC!='undefined'&&!CRC[cur])crLoad(cur).then(()=>{if(tab==CT&&CV=='DCF')render0()}).catch(()=>{});
 Q.push(()=>{dCalc();if(DSCROLL){DSCROLL=0;const p=$('#dwp');if(p)p.scrollIntoView({behavior:'smooth',block:'start'})}});
 return'<section class="p c12" style="padding:6px 12px">'+SG('cv',DVL1,CV)+'</section>'+dcfView(c)};
 render();

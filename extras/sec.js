@@ -26,10 +26,19 @@ return P('Ownership summary',KV('Insiders',fpc2(m.insidersPercentHeld))+KV('Inst
 +P('Top institutional holders (13F)',H(o.inst),'c8')+P('Top mutual fund holders',H(o.funds),'c12')}
 function coIns(c){const a=(c.own&&c.own.ins)||[],tot=k=>a.filter(r=>k.test(r.Text||'')).reduce((s,r)=>s+(r.Value||0),0),buy=tot(/Purchase|Buy/i),sell=tot(/Sale|Sell/i);
 return P('Insider activity, recent',KV('Purchases',fbig(buy))+KV('Sales',fbig(sell))+KV('Transactions listed',a.length)+'<div class="mu" style="margin-top:6px">Grants and option exercises have no cash value. Each trade links to its Form 4 under Filings.</div>','c4')
-+P('Insider transactions',a.length?T(['Date','Insider','Position','Transaction','Shares','Value'],a.map(r=>[r['Start Date']||'–',r.Insider||'–',r.Position||'–',r.Text||'–',fnum(r.Shares),r.Value?fbig(r.Value):'–'])):'<p class="mu">No recent insider transactions.</p>','c8')}
++P('Insider transactions',a.length?T(['Date','Insider','Position','Transaction','Shares','Value'],a.map(r=>[r['Start Date']||'–',r.Insider||'–',r.Position||'–',r.Text||'–',r.Shares==null?'–':f(r.Shares,0),r.Value?fbig(r.Value):'–'])):'<p class="mu">No recent insider transactions.</p>','c8')}
+// description: Yahoo cuts long summaries off mid-sentence, so end at the last full sentence
+function coAbout(t){if(!t)return'No description available.';t=String(t).trim();if(/[.!?)]$/.test(t))return t;const i=Math.max(t.lastIndexOf('. '),t.lastIndexOf('. '));return i>80?t.slice(0,i+1):t+'…'}
+// overview: the latest fiscal year at a glance (the full statements are under Financials)
+function coGlance(fa){const R=fa.rows||{},n=fa.ends.length-1,v=(k,i=n)=>(R[k]||[])[i]??null,y='FY'+String(fa.ends[n]).slice(0,4),rev=v('Revenue'),r0=v('Revenue',n-1),
+g=rev!=null&&r0?(rev/r0-1)*100:null,mg=k=>rev&&v(k)!=null?f(v(k)/rev*100,1)+'%':'–',ocf=v('Operating cash flow'),cx=v('Capital spending'),fcf=ocf!=null?ocf-(cx||0):null,
+debt=v('Long-term debt'),cash=v('Cash');
+return P(cur+' at a glance, '+y,fgrid([['Revenue',fbig(rev)],['Revenue growth',g==null?'–':(g>=0?'+':'')+f(g,1)+'%'],['Gross margin',mg('Gross profit')],['Operating margin',mg('Operating income')],
+['Net income',fbig(v('Net income'))],['Diluted EPS',v('Diluted EPS')==null?'–':'$'+f(v('Diluted EPS'),2)],['Free cash flow',fbig(fcf)],['Cash',fbig(cash)],['Long-term debt',fbig(debt)]])
++'<p class="mu" style="margin-top:8px">Five years of income statement, cash flow and balance sheet: <button class="in" data-a="cv" data-v="Financials" style="width:auto;cursor:pointer">Financials</button></p>','c12')}
 function coOver(c){const d=fd_(cur),o=c.own||{},fa=c.sec&&c.sec.fa;
-return P(CO[cur][0]+' ('+cur+')','<p style="max-width:80ch">'+(o.about||'No description available.')+'</p>'+fgrid([['Sector',d.sec||'–'],['Industry',d.ind||'–'],['Headquarters',o.hq||'–'],['Employees',o.emp?f(o.emp,0):'–'],['Website',o.web?'<a target="_blank" rel="noopener" href="'+o.web+'">'+o.web.replace(/^https?:\/\//,'')+'</a>':'–'],['SEC CIK',(c.sec&&c.sec.cik)||'–'],['Market cap',fbig(d.cap)],['P/E',fz(d.pe)],['Dividend yield',fpct(d.dy,2)]]),'c12')
-+(fa?coFA(c):'')}
+return P(CO[cur][0]+' ('+cur+')','<p style="max-width:80ch">'+coAbout(o.about)+'</p>'+fgrid([['Sector',d.sec||'–'],['Industry',d.ind||'–'],['Headquarters',o.hq||'–'],['Employees',o.emp?f(o.emp,0):'–'],['Website',o.web?'<a target="_blank" rel="noopener" href="'+o.web+'">'+o.web.replace(/^https?:\/\//,'')+'</a>':'–'],...((c.sec&&c.sec.cik)?[['SEC CIK',c.sec.cik]]:[]),['Market cap',fbig(d.cap)],['P/E',fz(d.pe)],['Dividend yield',fpct(d.dy,2)]]),'c12')
++(fa?coGlance(fa):'')}
 function company(){if(!CO[cur])return P('Company','<p class="mu">Pick a stock in the search box to see its company page.</p>','c12');const c=CD[cur];
 if(!c||!c.ok){coLoad(cur).then(()=>{if(tab==CT)render0()});return P('Company','<p class="mu m">Loading '+cur+'…</p>','c12')}
 return '<section class="p c12" style="padding:6px 12px">'+SG('cv',['Overview','Financials','Filings','Ownership','Insiders'],CV)+'</section>'+({Overview:coOver,Financials:coFA,Filings:coFil,Ownership:coOwn,Insiders:coIns}[CV])(c)}

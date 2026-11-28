@@ -18,7 +18,7 @@ const rvt=T(['Period','Up 7d','Up 30d','Down 7d','Down 30d'],EPK.filter(p=>rv[p]
 let rat='<p class="mu">No ratings.</p>';if(e.rec&&e.rec.length){const nm=['Strong buy','Buy','Hold','Sell','Strong sell'],cl=['esb','eb','eh','es','ess'],r0=e.rec[0].slice(1),n=r0.reduce((a,b)=>a+b,0),sc=n?r0.reduce((a,v,i)=>a+v*(i+1),0)/n:null,lab=sc==null?'–':sc<1.75?'Strong buy':sc<2.5?'Buy':sc<3.5?'Hold':sc<4.25?'Sell':'Strong sell';
 const stack=r=>{const m=r.reduce((a,b)=>a+b,0)||1;return'<div class="estk">'+r.map((v,i)=>v?'<i class="'+cl[i]+'" style="width:'+(v/m*100).toFixed(1)+'%"></i>':'').join('')+'</div>'};
 const mo=p=>p=='0m'?'This month':p.replace('-','').replace('m',' mo ago');
-rat='<div class="ebig"><b>'+lab+'</b><span class="mu">'+(sc?f(sc,2)+' on a 1 (strong buy) to 5 (strong sell) scale · ':'')+n+' analysts</span></div>'+stack(r0)
+rat='<div class="ebig"><b>'+lab+'</b><span class="mu">'+(sc?f(sc,2)+' on a 1 (strong buy) to 5 (strong sell) scale · ':'')+n+' ratings this month</span></div>'+stack(r0)
 +'<div class="eleg">'+nm.map((x,i)=>'<span><i class="'+cl[i]+'"></i>'+x+' '+r0[i]+'</span>').join('')+'</div>'
 +'<div class="erec">'+e.rec.map(r=>'<div data-tip="'+esc(chRecTip(mo(r[0]),r.slice(1)))+'"><span class="mu">'+mo(r[0])+'</span>'+stack(r.slice(1))+'</div>').join('')+'</div>'}
 let ptx='';const pt=e.pt||{};if(pt.low&&pt.high&&pt.high>pt.low){const lo=Math.min(pt.low,px),hi=Math.max(pt.high,px),X=v=>((v-lo)/(hi-lo)*100).toFixed(1)+'%',up=pt.mean&&px?pt.mean/px-1:null;
