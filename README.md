@@ -44,7 +44,7 @@ Type a ticker and a function into the command bar, the way you would on a Bloomb
 | Rebalance | `REBAL` | Rebalancer on the Portfolio tab: target weights for each holding and cash, drift from target, the exact sells and buys to get back (whole or fractional shares, optional ± band, estimated gain on each sale), copy for Excel or print the plan as a PDF |
 | | `NVDA AMD AVGO` | Grouping: compare up to 10 tickers with the VIX and the scenarios they are most exposed to |
 
-Also: an About tab explaining how it's built (`ABOUT`), housing and inflation (FRED, Zillow), desks for nine finance roles, optional live prices (Finnhub), dark and light themes, phone layout, and install-as-an-app.
+Also: an About tab explaining how it's built (`ABOUT`), housing and inflation (FRED, Zillow), desks for nine finance roles, live prices (stocks and ETFs from Finnhub through a Cloudflare Worker, crypto from Coinbase), dark and light themes, phone layout, and install-as-an-app.
 
 ## How it works
 
@@ -58,7 +58,8 @@ flowchart LR
   B --> P[public/: page shell, app.js,<br/>meta.json, one file per ticker]
   P --> G[GitHub Pages]
   G --> U[Browser loads summary data,<br/>then each ticker on demand]
-  U -.optional.-> L[Finnhub live prices]
+  U -.live quotes.-> W[Cloudflare Worker] --> L[Finnhub]
+  U -.crypto stream.-> CB[Coinbase]
 ```
 
 - **Nightly pipeline.** Every stock, ETF and crypto is refreshed each weeknight. A scheduled GitHub Action runs `update.py`, which downloads the data, checks each source looks complete, and builds the site. If a source fails, the last good copy (kept in the Actions cache) is used, so the site never breaks.
@@ -76,17 +77,22 @@ flowchart LR
 | `update.py` | Fetches data and builds `public/` |
 | `alerts.json`, `send_alerts.py` | Alert watchlist and rules; the nightly alert email |
 | `extras/` | Add-ons: chart hover, fundamentals, company pages, news and events, options, rates, jobs, growth and inflation, earnings calls and M&A, DCF, estimates, credit and dividends, ratings, moving averages, live prices, design, command bar, guide, about, tab order |
-| `.github/workflows/update.yml` | Schedule, cache and deploy |
+| `worker/` | Cloudflare Worker that serves live quotes and keeps the Finnhub key secret |
+| `.github/workflows/update.yml` | Schedule, cache and deploy (site and Worker) |
 | `sp500.json`, `extra.json`, `housing.json` | Seed data, used only if a first fetch fails |
 
 ### Email alerts
 
 The watchlist and rules live in [`alerts.json`](alerts.json). After each weeknight build, `send_alerts.py` emails the alerts. To turn it on, add three repository secrets (Settings > Secrets and variables > Actions): `ALERT_EMAIL_TO` (where to send), `SMTP_USER` (the Gmail address that sends) and `SMTP_PASS` (a Gmail app password for it). Run the workflow by hand to send a test. Market holidays are skipped.
 
+### Live prices
+
+`worker/` is a small Cloudflare Worker that serves live stock and ETF quotes to every visitor. It keeps the Finnhub key as a Cloudflare secret and caches quotes so visitors share calls. Crypto streams straight from Coinbase in the browser. The workflow deploys the Worker and passes its address to the build. To turn it on, add three repository secrets: `FINNHUB_API_KEY` (free at finnhub.io), `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` (a Cloudflare API token from the "Edit Cloudflare Workers" template). Until then, visitors can paste their own Finnhub key under Live settings.
+
 Run locally: `pip install yfinance pandas numpy requests lxml`, then `FRED_API_KEY=yourkey python update.py`, then `python -m http.server -d public`.
 
 ## Data and limits
 
-Prices and fundamentals are end-of-day from Yahoo Finance (via the unofficial `yfinance` library); statements from SEC EDGAR or Yahoo; macro from FRED, Zillow and Realtor.com; Fed dates from federalreserve.gov. Free data has gaps and errors, so treat figures as approximate. Live prices need your own free Finnhub key, stored only in your browser. Personal, educational project. Not investment advice.
+Prices and fundamentals are end-of-day from Yahoo Finance (via the unofficial `yfinance` library); statements from SEC EDGAR or Yahoo; macro from FRED, Zillow and Realtor.com; Fed dates from federalreserve.gov. Free data has gaps and errors, so treat figures as approximate. Live stock and ETF quotes come from Finnhub through a Cloudflare Worker that keeps the key secret; crypto streams from Coinbase. Personal, educational project. Not investment advice.
 
 Built by Ryan ([@RRana23](https://github.com/RRana23)) with AI assistance (Claude).
