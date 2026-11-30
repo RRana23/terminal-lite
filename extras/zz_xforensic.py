@@ -10,6 +10,7 @@ import os
 
 NAME = "zz_xforensic"
 THR = -1.78
+BANDS = [(0, 39), (40, 69), (70, 89), (90, 100)]  # score range by number of red flags (0, 1, 2, 3+)
 COEF = {"DSRI": .92, "GMI": .528, "AQI": .404, "SGI": .892, "DEPI": .115, "SGAI": -.172, "TATA": 4.679, "LVGI": -.327}
 SKIP = ("bank", "insurance", "reit", "capital markets", "asset management", "mortgage", "financial conglomerates",
         "shell companies", "insurance brokers")
@@ -136,8 +137,13 @@ def build(data, meta, out):
     score = {}
     for i, t in enumerate(T):
         w = sum(wt for wt, p in parts if p[i] is not None)
-        score[t] = round(100 * sum(wt * p[i] for wt, p in parts if p[i] is not None) / w) if w else None
-    ranked = sorted((t for t in T if score[t] is not None), key=lambda t: -score[t])
+        rel = sum(wt * p[i] for wt, p in parts if p[i] is not None) / w if w else None
+        # the red flags a company actually trips set its band, so the score never contradicts the checklist:
+        # none -> Low (0-39), one -> Moderate (40-69), two -> Elevated (70-89), three or more -> High (90-100).
+        # Within a band, companies are placed by how they compare with the rest on the four measures.
+        lo, hi = BANDS[min(len(res[t]["flags"]), 3)]
+        score[t] = None if rel is None else round(lo + (hi - lo) * rel)
+    ranked = sorted((t for t in T if score[t] is not None), key=lambda t: (-score[t], -len(res[t]["flags"])))
     r4 = lambda v: None if v is None else round(v, 4)
     os.makedirs(f"{out}/data/fr", exist_ok=True)
     rows = []

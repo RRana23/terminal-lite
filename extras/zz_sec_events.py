@@ -12,7 +12,7 @@ from concurrent.futures import ThreadPoolExecutor
 import requests
 
 NAME = "zz_sec_events"
-UA = {"User-Agent": os.environ.get("SEC_USER_AGENT", "TerminalLite personal research RRana23@users.noreply.github.com"),
+UA = {"User-Agent": (os.environ.get("SEC_USER_AGENT") or "").strip() or "TerminalLite personal research RRana23@users.noreply.github.com",
       "Accept-Encoding": "gzip, deflate"}
 # M&A form types: what each one means is explained on the page
 MA = ["DEFM14A", "PREM14A", "DEFM14C", "PREM14C", "S-4", "F-4", "SC TO-T", "SC 14D9", "SC 13E3", "425",
@@ -29,6 +29,21 @@ ITEMS = {"1.01": "Material agreement", "1.02": "Agreement terminated", "1.03": "
          "5.07": "Shareholder vote results", "5.08": "Shareholder nominations", "7.01": "Regulation FD disclosure", "8.01": "Other events"}
 _lock, _last = threading.Lock(), [0.0]
 ERRS = []
+# If SEC refuses this server (it blocks some cloud networks), the same requests go through the site's Cloudflare
+# Worker (/sec route, which only forwards sec.gov URLs and needs the build's key). Set up by the workflow.
+PROXY = (os.environ.get("SEC_PROXY_URL", "").strip().rstrip("/"), os.environ.get("SEC_PROXY_KEY", "").strip())
+VIA = [False]
+
+
+def _req(url):
+    if VIA[0]:
+        return requests.get(PROXY[0] + "/sec", params={"u": url}, headers={"X-Proxy-Key": PROXY[1]}, timeout=60)
+    r = requests.get(url, headers=UA, timeout=60)
+    if r.status_code in (403, 429) and PROXY[0] and PROXY[1] and not VIA[0]:
+        VIA[0] = True
+        print(f"SEC answered HTTP {r.status_code} to this server; sending SEC requests through the site's Worker", flush=True)
+        return requests.get(PROXY[0] + "/sec", params={"u": url}, headers={"X-Proxy-Key": PROXY[1]}, timeout=60)
+    return r
 
 
 def _get(url, text=False):
@@ -38,7 +53,7 @@ def _get(url, text=False):
             if wait > 0: time.sleep(wait)
             _last[0] = time.time()
         try:
-            r = requests.get(url, headers=UA, timeout=60)
+            r = _req(url)
             if r.status_code == 200: return r.text if text else r.json()
             if r.status_code == 404: return None
             err = f"HTTP {r.status_code}"
@@ -161,6 +176,7 @@ def _yahoo(syms, old):
                         er.append({"d": d, "u": x.get("edgarUrl", ""), "pr": pr})
                     if typ.replace("/A", "") in MA_SET or (typ == "8-K" and re.search(r"completion of acquisition", title, re.I)):
                         ma.append({"d": d, "f": typ if typ.replace("/A", "") in MA_SET else "8-K 2.01", "u": x.get("edgarUrl", "")})
+                if not fil: raise ValueError("no filings")  # Yahoo answers throttled requests with an empty list
                 return t, {"er": er[:12], "ma": ma, "fil": fil, "src": "yahoo"}
             except Exception:
                 time.sleep(2 + 2 * attempt)
@@ -204,7 +220,7 @@ def fetch(ctx):
     src = "sec"
     if got == 0:
         age = (_now() - datetime.datetime.fromisoformat(prev["_ts"])).days if prev.get("_ts") else 99
-        if prev.get("src") == "yahoo" and age < 3:
+        if prev.get("src") == "yahoo" and age < 3 and sum(1 for r in old.values() if r.get("fil")) > 0.8 * len(syms):
             print("SEC unreachable; using the recent Yahoo copy of filings"); out, src = old, "yahoo"
         else:
             print("SEC unreachable from this server; using Yahoo Finance's copy of SEC filings")
