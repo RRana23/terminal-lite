@@ -156,6 +156,10 @@ def build(data, meta, out):
         json.dump(rec, open(f"{out}/data/est/{t}.json", "w"), separators=(",", ":"))
         tr = (rec.get("tr") or {}).get("0y") or []
         rv = (rec.get("rv") or {}).get("0y") or []
-        if len(tr) >= 3 and tr[0] is not None and tr[2] is not None and abs(tr[2]) >= 0.25:  # skip tiny EPS bases
-            er[t] = [round((tr[0] - tr[2]) / abs(tr[2]) * 100, 2), rv[1] if len(rv) > 1 else None, rv[3] if len(rv) > 3 else None]
+        up, dn = (rv[1] if len(rv) > 1 else None), (rv[3] if len(rv) > 3 else None)
+        # a % change only means something on a real, same-sign base, with at least one analyst actually revising:
+        # skip tiny or negative estimates (a swing from -$0.50 to +$1.07 reads as +300%) and stale consensus
+        if (len(tr) >= 3 and tr[0] is not None and tr[2] is not None and tr[2] >= 0.5 and tr[0] > 0
+                and (up or 0) + (dn or 0) >= 1):
+            er[t] = [round((tr[0] - tr[2]) / tr[2] * 100, 2), up, dn]
     meta["EST"] = {"t": sorted(d), "asof": (data or {}).get("asof", ""), "r": er}

@@ -4,9 +4,26 @@ import datetime, json, os, time
 import requests
 
 NAME = "sec"
-UA = {"User-Agent": os.environ.get("SEC_USER_AGENT", "TerminalLite personal research RRana23@users.noreply.github.com"),
+UA = {"User-Agent": (os.environ.get("SEC_USER_AGENT") or "").strip() or "TerminalLite personal research RRana23@users.noreply.github.com",
       "Accept-Encoding": "gzip, deflate"}
 ERRS = []
+# If SEC refuses this server (it blocks some cloud networks), the same requests go through the site's Cloudflare
+# Worker (/sec route, which only forwards sec.gov URLs and needs the build's key). Set up by the workflow.
+PROXY = (os.environ.get("SEC_PROXY_URL", "").strip().rstrip("/"), os.environ.get("SEC_PROXY_KEY", "").strip())
+VIA = [False]
+
+
+def _req(url):
+    if VIA[0]:
+        return requests.get(PROXY[0] + "/sec", params={"u": url}, headers={"X-Proxy-Key": PROXY[1]}, timeout=60)
+    r = requests.get(url, headers=UA, timeout=60)
+    if r.status_code in (403, 429) and PROXY[0] and PROXY[1] and not VIA[0]:
+        VIA[0] = True
+        print(f"SEC answered HTTP {r.status_code} to this server; sending SEC requests through the site's Worker", flush=True)
+        return requests.get(PROXY[0] + "/sec", params={"u": url}, headers={"X-Proxy-Key": PROXY[1]}, timeout=60)
+    return r
+
+
 # label: list of XBRL tags to try, in order
 DUR = {"Revenue": ["Revenues", "RevenueFromContractWithCustomerExcludingAssessedTax", "SalesRevenueNet",
                    "RevenueFromContractWithCustomerIncludingAssessedTax", "RevenuesNetOfInterestExpense"],
@@ -30,7 +47,7 @@ FORMS = {"10-K", "10-Q", "8-K", "DEF 14A", "4", "S-1", "S-3", "SC 13D", "SC 13G"
 def _get(url):
     for attempt in range(3):
         try:
-            r = requests.get(url, headers=UA, timeout=60)
+            r = _req(url)
             time.sleep(0.15)
             if r.status_code == 200: return r.json()
             if r.status_code == 404: return None
@@ -132,7 +149,10 @@ def _yahoo(syms, old):
             res = list(pool.map(_yahoo_one, syms[i:i + 40]))
             n = sum(1 for _, r in res if r); ok_n += n
             for t, rec in res:
-                if rec: out[t] = rec
+                if rec:
+                    if not rec.get("fil") and (old.get(t) or {}).get("fil"):  # Yahoo sent no filings: keep the last list
+                        rec["fil"] = old[t]["fil"]
+                    out[t] = rec
                 else:
                     miss += 1
                     if t in old: out[t] = old[t]

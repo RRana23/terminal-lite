@@ -8,6 +8,7 @@
 .frfl{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}
 .frrow{display:flex;align-items:center;gap:8px;padding:6px 8px;border:1px solid var(--ln);border-radius:var(--r);font:13px 'IBM Plex Sans',system-ui,sans-serif;color:var(--mu)}
 .frrow.on{color:var(--tx);border-color:var(--dn)}
+.frrow em{margin-left:auto;font-style:normal;font-size:11px;color:var(--up);white-space:nowrap}.frrow.on em{color:var(--dn);font-weight:600}
 .frf{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:50%;font:700 12px 'IBM Plex Sans',system-ui,sans-serif;flex:none}
 .frx{background:var(--dn);color:#fff}.fro{border:1px solid var(--up);color:var(--up)}
 .frch{position:relative;min-height:190px}

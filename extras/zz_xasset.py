@@ -96,4 +96,7 @@ def build(data, meta, out):
     fn = lambda t: "".join(ch if ch.isalnum() or ch == "-" else "_" for ch in t)
     for t, rec in d.items():
         json.dump(rec, open(f"{out}/data/fp/{fn(t)}.json", "w"), separators=(",", ":"))
+        x = (meta.get("X") or {}).get(t)
+        if x is not None and rec.get("nm") and x.get("n") == t:
+            x["ln"] = rec["nm"]  # full fund name for tables that would otherwise repeat the ticker (Portfolio, Rebalance)
     meta["FP"] = sorted(d)
