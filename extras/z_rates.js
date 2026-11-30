@@ -5,7 +5,7 @@ let RDATA=null,RLOAD=null,RH='10Y',RR='5Y',RCMP=['1M','1Y'],RSCROLL=0,RTO=0,RB=n
 const RM=[['1M','DGS1MO',1/12],['3M','DGS3MO',.25],['6M','DGS6MO',.5],['1Y','DGS1',1],['2Y','DGS2',2],['3Y','DGS3',3],['5Y','DGS5',5],['7Y','DGS7',7],['10Y','DGS10',10],['20Y','DGS20',20],['30Y','DGS30',30]];
 const RHS={'10Y':'DGS10','2Y':'DGS2','30Y':'DGS30','2s10s':'T10Y2Y','3m10y':'T10Y3M','Fed funds':'DFF','Real 10Y':'DFII10','Breakeven':'T10YIE','IG spread':'BAMLC0A0CM','HY spread':'BAMLH0A0HYM2'};
 const RBP=new Set(['T10Y2Y','T10Y3M','BAMLC0A0CM','BAMLC0A4CBBB','BAMLH0A0HYM2']);
-const RCC={'1M':['var(--tx)',.5,''],'1Y':['var(--up)',.9,''],'5Y':['var(--mu)',.9,'5 4']};
+const RCC={'1M':['var(--tx)',.75,''],'1Y':['var(--up)',.9,''],'5Y':['var(--mu)',.9,'5 4']};
 FN.GC=['Treasury yield curve, spreads and credit',0,()=>{tab=RT}];FN.RATES=FN.GC;
 FN.YAS=['Bond calculator: price, duration, convexity, DV01',0,()=>{tab=RT;RSCROLL=1}];
 if(typeof GUIDE!='undefined'){const g=GUIDE.find(x=>x[0]=='Markets and the economy');if(g){const i=g[1].findIndex(r=>r[0]=='GC');const rows=[['GC','GC','Treasury yield curve today vs 1 month, 1 year and 5 years ago; history of yields, curve spreads and credit spreads; inversion and recession signals.'],['YAS','YAS','Bond calculator: price from yield, Macaulay and modified duration, convexity, DV01, spread to the Treasury curve, and a price-yield chart.']];i>=0?g[1].splice(i,1,...rows):g[1].push(...rows)}}
@@ -39,7 +39,7 @@ const krows=[['Fed funds, effective','DFF'],['SOFR','SOFR'],['3M T-bill','DGS3MO
 const kt=T(['Rate','Last','1D','1M','1Y'],krows.map(([n,id])=>{const[i,v]=rLast(id),d=D[i];return[n,rV(id,v),rCh(v,rAt(id,i-1)),rCh(v,rAt(id,rIdx(rMinus(d,1)))),rCh(v,rAt(id,rIdx(rMinus(d,12))))]})).replace('<table','<table class="rk"');
 const cm={'Today':L,'1M':rBackI(1),'1Y':rBackI(12),'5Y':rBackI(60)},cur=rCurve(L),c1y=rCurve(cm['1Y']),c1m=rCurve(cm['1M']);
 const ct='<table class="rc"><tr><th></th>'+RM.map(m=>'<th>'+m[0]+'</th>').join('')+'</tr><tr><td>Today</td>'+cur.map(v=>'<td>'+(v==null?'–':f(v,2))+'</td>').join('')+'</tr><tr><td>1M chg (bp)</td>'+cur.map((v,i)=>'<td>'+rCh(v,c1m[i])+'</td>').join('')+'</tr><tr><td>1Y chg (bp)</td>'+cur.map((v,i)=>'<td>'+rCh(v,c1y[i])+'</td>').join('')+'</tr></table>';
-const leg='<div class="rleg"><span><i style="background:var(--am)"></i>Today, '+rDay(D[L])+'</span>'+['1M','1Y','5Y'].map(k=>'<button data-a="rcmp" data-v="'+k+'" class="'+(RCMP.includes(k)?'on':'')+'"><i style="background:'+RCC[k][0]+'"></i>'+k+' ago</button>').join('')+'</div>';
+const leg='<div class="rleg"><span><i style="background:var(--am)"></i>Today, '+rDay(D[L])+'</span>'+['1M','1Y','5Y'].map(k=>'<button data-a="rcmp" data-v="'+k+'" class="'+(RCMP.includes(k)?'on':'')+'"><i style="background:'+RCC[k][0]+';opacity:'+RCC[k][1]+'"></i>'+k+' ago</button>').join('')+'</div>';
 // signals
 const v2s=rLast('T10Y2Y')[1],v3m=rLast('T10Y3M')[1],shape=v2s==null?'–':v2s<0?'Inverted':v2s<.5?'Flat':'Upward sloping';
 const n10=rLast('DGS10')[1],r10=rLast('DFII10')[1],b10=rLast('T10YIE')[1],ff=rLast('DFF')[1],y2=rLast('DGS2')[1],ig=rLast('BAMLC0A0CM'),hy=rLast('BAMLH0A0HYM2');

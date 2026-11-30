@@ -6,7 +6,7 @@
 const ls={get:k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const RB=Object.assign({t:{},cash:0,ct:0,band:0,frac:0},ls.get('pfRB')||{});const save=()=>ls.set('pfRB',RB);
 let PV='Holdings',ADD='',MSG='';
-const name=t=>CO[t]?CO[t][0]:(EXT[t]&&EXT[t].n)||t,kind=t=>CO[t]?'Stock':(EXT[t]&&EXT[t].g)||'',fracOK=t=>RB.frac||/Crypto|Currency|Index/.test(kind(t));
+const name=t=>CO[t]?CO[t][0]:(EXT[t]&&(EXT[t].ln||EXT[t].n))||t,kind=t=>CO[t]?'Stock':(EXT[t]&&EXT[t].g)||'',fracOK=t=>RB.frac||/Crypto|Currency|Index/.test(kind(t));
 const px=t=>{const c=ser(t).c;return c[c.length-1]},money=v=>(v<0?'-':'')+'$'+f(Math.abs(v),2),money0=v=>(v<0?'-':'')+'$'+f(Math.abs(v),0);
 const shf=(n,t)=>Number.isInteger(n)?f(n,0):f(n,fracOK(t)?4:2),pt=v=>(v>0?'+':'')+f(v,1);
 // ---------- the plan ----------
