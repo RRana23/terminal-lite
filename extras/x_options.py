@@ -49,14 +49,26 @@ def _rows(df, lo, hi):
     return out
 
 
+def _expected(t):
+    """Stocks and ETFs on US exchanges almost always have listed options; crypto, mutual funds and currencies don't."""
+    return not (t.endswith("-USD") or t.endswith("=X") or t in NO_OPT_GROUPS)
+
+
+NO_OPT_GROUPS = set()  # filled in universe() from the site's Funds and Crypto lists
+
+
 def _one(t):
-    """(ticker, chain) on success, (ticker, "none") if Yahoo lists no options for it, (ticker, None) on failure."""
+    """(ticker, chain) on success, (ticker, "none") if Yahoo lists no options for it, (ticker, None) on failure.
+    When Yahoo is throttling it often answers with an empty expiration list instead of an error, so an empty list
+    for a stock or ETF counts as a failure (keep last night's chain) rather than proof it has no options."""
     import yfinance as yf
     for attempt in range(3):
         try:
             tk = yf.Ticker(INDEX_OPT.get(t, t))
             exps = list(tk.options or [])
-            if not exps: return t, "none"
+            if not exps:
+                if not _expected(t): return t, "none"
+                raise ValueError("empty expiration list")
             spot = float(tk.fast_info["last_price"])
             xs = []
             for e, g in pick_expiries(exps):
@@ -64,7 +76,10 @@ def _one(t):
                 oc = tk.option_chain(e)
                 c, p = _rows(oc.calls, lo, hi), _rows(oc.puts, lo, hi)
                 if c or p: xs.append({"e": e, "g": g, "c": c, "p": p})
-            return t, ({"s": round(spot, 2), "x": xs} if xs else "none")
+            if xs:
+                return t, {"s": round(spot, 2), "x": xs, "a": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d %H:%M UTC")}
+            if not _expected(t): return t, "none"
+            raise ValueError("no strikes")
         except Exception:
             time.sleep(2 + 3 * attempt)
     return t, None
@@ -78,7 +93,9 @@ def universe(ctx):
     other = []
     for g in ("ETFs", "Funds", "Bonds", "Crypto"):
         lst = G.get(g, "")
-        other += [t for t in (lst.split() if isinstance(lst, str) else lst) if not t.startswith("^")]
+        ts = [t for t in (lst.split() if isinstance(lst, str) else lst) if not t.startswith("^")]
+        if g in ("Funds", "Crypto"): NO_OPT_GROUPS.update(ts)
+        other += ts
     return list(dict.fromkeys(WATCH + list(INDEX_OPT) + other + list(ctx.get("syms") or [])))
 
 
@@ -88,9 +105,12 @@ def fetch(ctx):
     syms = universe(ctx)
     # tickers with no listed options last time are re-checked on Mondays only, to save requests
     recheck = datetime.date.today().weekday() == 0
+    # only crypto and mutual funds stay on the no-options list between checks; a stock or ETF marked "none" by an
+    # older build (when throttled replies were taken at face value) is tried again
+    old_none = {t for t in old_none if not _expected(t)}
     todo = [t for t in syms if recheck or t not in old_none]
     out, none, fail, t0, stopped = {}, set() if recheck else old_none & set(syms), [], time.time(), False
-    with ThreadPoolExecutor(6) as pool:
+    with ThreadPoolExecutor(4) as pool:
         for i in range(0, len(todo), 48):
             part = todo[i:i + 48]
             res = list(pool.map(_one, part))
@@ -101,6 +121,7 @@ def fetch(ctx):
                 else:
                     fail.append(t)
                     if t in old: out[t] = old[t]
+            time.sleep(2)  # a short pause between batches keeps Yahoo from cutting the build off
             print(f"Options: {min(i + 48, len(todo))}/{len(todo)} checked, {len(out)} chains, {len(none)} with no options", flush=True)
             if n < 0.25 * len(part) and (len(out) + len(none)) < 0.25 * (i + len(part)):
                 print("Options: Yahoo is refusing most requests right now; keeping last night's chains for the rest", flush=True); stopped = True

@@ -30,6 +30,7 @@ jobs:
           CLOUDFLARE_API_TOKEN: "${{ secrets.CLOUDFLARE_API_TOKEN }}"
           CLOUDFLARE_ACCOUNT_ID: "${{ secrets.CLOUDFLARE_ACCOUNT_ID }}"
           FINNHUB_API_KEY: "${{ secrets.FINNHUB_API_KEY }}"
+          SEC_USER_AGENT: "${{ secrets.SEC_USER_AGENT }}"
         run: |
           if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ] || [ -z "$FINNHUB_API_KEY" ]; then
             echo "Live Worker off: add CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID and FINNHUB_API_KEY to turn it on."; exit 0; fi
@@ -43,8 +44,13 @@ jobs:
           npx --yes wrangler@4 deploy
           printf '%s' "$FINNHUB_API_KEY" | npx --yes wrangler@4 secret put FINNHUB_API_KEY
           if [ -n "$sub" ]; then echo "url=https://terminal-lite-live.$sub.workers.dev" >> "$GITHUB_OUTPUT"; fi
+          # a fresh key each run lets only this build use the Worker's SEC relay
+          key=$(openssl rand -hex 16); echo "::add-mask::$key"
+          printf '%s' "$key" | npx --yes wrangler@4 secret put SEC_PROXY_KEY
+          if [ -n "$SEC_USER_AGENT" ]; then printf '%s' "$SEC_USER_AGENT" | npx --yes wrangler@4 secret put SEC_UA; fi
+          if [ -n "$sub" ]; then echo "SEC_PROXY_URL=https://terminal-lite-live.$sub.workers.dev" >> "$GITHUB_ENV"; echo "SEC_PROXY_KEY=$key" >> "$GITHUB_ENV"; fi
       - run: python update.py
-        env: { FRED_API_KEY: "${{ secrets.FRED_API_KEY }}", LIVE_API_URL: "${{ steps.live.outputs.url }}" }
+        env: { FRED_API_KEY: "${{ secrets.FRED_API_KEY }}", LIVE_API_URL: "${{ steps.live.outputs.url }}", SEC_USER_AGENT: "${{ secrets.SEC_USER_AGENT }}" }
       - uses: actions/upload-pages-artifact@v3
         with: { path: public }
       - run: python send_alerts.py        # nightly alert email; off until the three secrets below exist

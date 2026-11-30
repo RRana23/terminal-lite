@@ -49,6 +49,16 @@ async function quote(sym, key, now) {
   return p;
 }
 
+// SEC EDGAR relay for the nightly build only: SEC blocks some cloud networks, including GitHub's at times.
+// Forwards sec.gov URLs with a User-Agent that names the site, and needs the key the workflow sets each run.
+async function sec(req, url, env) {
+  if (!env.SEC_PROXY_KEY || req.headers.get('X-Proxy-Key') !== env.SEC_PROXY_KEY) return json({ error: 'forbidden' }, {}, 403);
+  const u = url.searchParams.get('u') || '';
+  if (!/^https:\/\/(www|data)\.sec\.gov\//.test(u)) return json({ error: 'only sec.gov URLs' }, {}, 400);
+  const r = await fetch(u, { headers: { 'User-Agent': env.SEC_UA || 'Terminal Lite research project rrana23@users.noreply.github.com', 'Accept-Encoding': 'gzip, deflate' } });
+  return new Response(r.body, { status: r.status, headers: { 'Content-Type': r.headers.get('Content-Type') || 'text/plain', 'Cache-Control': 'no-store' } });
+}
+
 export default {
   async fetch(req, env) {
     const url = new URL(req.url);
@@ -58,6 +68,7 @@ export default {
     if (req.method === 'OPTIONS') return new Response(null, { headers: cors });
     if (req.method !== 'GET') return json({ error: 'method not allowed' }, cors, 405);
     if (url.pathname === '/' || url.pathname === '/health') return json({ ok: true, key: !!env.FINNHUB_API_KEY }, cors);
+    if (url.pathname === '/sec') return sec(req, url, env);
     if (url.pathname !== '/quote') return json({ error: 'not found' }, cors, 404);
     if (!env.FINNHUB_API_KEY) return json({ error: 'no Finnhub key set' }, cors, 503);
 
