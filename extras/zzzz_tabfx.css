@@ -1,0 +1,11 @@
+/* Tab bar motion: a pill that stretches between tabs, a ripple on click, and a soft blur-in when the page changes. */
+#nav{position:relative;isolation:isolate}
+#nav button{position:relative;z-index:1;border-bottom-color:transparent!important;transition:color .25s}
+#nav .on{color:var(--tx)}
+#tfxPill{position:absolute;left:0;top:0;height:100%;z-index:0;pointer-events:none;background:color-mix(in srgb,var(--am) 17%,transparent);clip-path:inset(0 100% 0 0 round 999px);will-change:clip-path}
+#tfxPill::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,color-mix(in srgb,#fff 7%,transparent),transparent 60%)}
+.tfxRip{position:fixed;z-index:60;width:8px;height:8px;margin:-4px 0 0 -4px;border-radius:50%;border:1.5px solid color-mix(in srgb,var(--am) 70%,transparent);pointer-events:none;animation:tfxRip .5s cubic-bezier(.2,.7,.3,1) forwards}
+@keyframes tfxRip{from{transform:scale(1);opacity:.9}to{transform:scale(5);opacity:0}}
+#v.tfxIn{animation:tfxIn .42s cubic-bezier(.22,.8,.3,1)}
+@keyframes tfxIn{from{opacity:0;filter:blur(8px);transform:translateY(6px) scale(.995)}to{opacity:1;filter:none;transform:none}}
+@media (prefers-reduced-motion:reduce){#v.tfxIn,.tfxRip{animation:none}.tfxRip{display:none}}
