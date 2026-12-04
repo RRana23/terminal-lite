@@ -1,4 +1,4 @@
-/* Tab bar motion: a pill that stretches between tabs, a ripple on click, and a soft blur-in when the page changes. */
+/* Motion: a tab pill that stretches between tabs, a ripple on click, a soft blur-in when the page changes, and charts that pop in. */
 #nav{position:relative;isolation:isolate}
 #nav button{position:relative;z-index:1;border-bottom-color:transparent!important;transition:color .25s}
 #nav .on{color:var(--tx)}
@@ -9,3 +9,10 @@
 #v.tfxIn{animation:tfxIn .42s cubic-bezier(.22,.8,.3,1)}
 @keyframes tfxIn{from{opacity:0;filter:blur(8px);transform:translateY(6px) scale(.995)}to{opacity:1;filter:none;transform:none}}
 @media (prefers-reduced-motion:reduce){#v.tfxIn,.tfxRip{animation:none}.tfxRip{display:none}}
+/* Charts pop in after you open a page: a left-to-right wipe plus a springy scale with a little overshoot. */
+.tfxChart{animation:tfxWipe .75s cubic-bezier(.25,.8,.25,1) backwards,tfxPop .65s cubic-bezier(.34,1.56,.64,1) backwards;transform-origin:50% 85%}
+@keyframes tfxWipe{from{clip-path:inset(-4px 100% -4px 0 round 8px);opacity:.2}to{clip-path:inset(-4px 0 -4px 0 round 8px);opacity:1}}
+@keyframes tfxPop{from{transform:scale(.9,.6)}to{transform:none}}
+.tfxBar{transform-origin:left center;animation:tfxBarIn .7s cubic-bezier(.34,1.56,.64,1) backwards}
+@keyframes tfxBarIn{from{transform:scaleX(0)}to{transform:none}}
+@media (prefers-reduced-motion:reduce){.tfxChart,.tfxBar{animation:none}}

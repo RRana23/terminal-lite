@@ -23,3 +23,21 @@ $('#v')&&$('#v').addEventListener('animationend',e=>{if(e.target.id=='v')e.targe
 const snap=()=>{const b=N.querySelector('button.on');if(b){tw=null;cur=edges(b);paint()}};
 addEventListener('resize',snap);document.fonts&&document.fonts.ready.then(snap);
 sync()})();
+// Charts pop in when a page opens: each new chart wipes in left to right while it springs up from slightly small, one
+// after another. Only after you navigate (a tab, the command bar, a ticker link, first load), so in-page toggles and
+// timed refreshes don't replay it, and each chart element only ever animates once.
+(()=>{const V=$('#v');if(!V)return;
+const RM=matchMedia('(prefers-reduced-motion: reduce)'),done=new WeakSet;let nav=performance.now()+1500,q=[],qt=0;
+const mark=e=>{const t=e.target;if(!t||!t.closest)return;const inV=V.contains(t),a=t.closest('[data-a]');
+  if(!inV||(a&&/^(open|tab|go)$/.test(a.dataset.a))||t.closest('a[href^="#"]'))nav=performance.now()};
+addEventListener('pointerdown',mark,true);addEventListener('keydown',e=>{if(e.key=='Enter'||/^[0-9]$/.test(e.key)||e.key=='Escape')mark(e)},true);
+const isChart=n=>{if(done.has(n))return false;if(n.tagName=='CANVAS')return true;
+  if(n.tagName!='svg'||n.classList.contains('cvo')||n.closest('.ctt,button,a,label'))return false;const r=n.getBoundingClientRect();return r.width>=120&&r.height>=50};
+const pop=()=>{qt=0;q.forEach((n,i)=>{n.style.animationDelay=Math.min(i,8)*70+'ms';n.classList.add('tfxChart');n.addEventListener('animationend',e=>{if(e.animationName=='tfxPop'){n.classList.remove('tfxChart');n.style.animationDelay=''}},{once:false})});q=[]};
+new MutationObserver(ms=>{if(RM.matches||performance.now()-nav>1500)return;
+  for(const m of ms)for(const a of m.addedNodes){if(a.nodeType!=1)continue;
+    const c=[a.matches('canvas,svg')?a:null,...a.querySelectorAll('canvas,svg')].filter(n=>n&&isChart(n));
+    c.forEach(n=>{done.add(n);q.push(n)});
+    a.querySelectorAll&&[a,...a.querySelectorAll('.bar')].forEach(b=>{if(b.classList&&b.classList.contains('bar')&&!done.has(b)){done.add(b);b.classList.add('tfxBar')}})}
+  if(q.length&&!qt)qt=requestAnimationFrame(()=>requestAnimationFrame(pop))}).observe(V,{childList:true,subtree:true});
+})();
